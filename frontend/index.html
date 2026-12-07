@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroDiag-MAS — Aerospace EPS Multi-Agent Diagnostic Workstation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">AD</div>
+      <div>
+        <h1>AeroDiag-MAS</h1>
+        <p class="subtitle">Offline Educational Maintenance Decision-Support Prototype — NASA ADAPT-Lite EPS Benchmark</p>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="conn-pill" class="pill pill-neutral">XMPP / WS: Connecting…</span>
+      <span id="provenance-pill" class="pill pill-info">Category 1: NASA ADAPT-Lite</span>
+      <span class="pill pill-warn" title="Educational offline model only; never connects to aircraft">NON-AIRWORTHY / OFFLINE ONLY</span>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Workstation Views">
+    <button class="tab active" data-tab="overview">System Overview</button>
+    <button class="tab" data-tab="agents">Agent Monitor</button>
+    <button class="tab" data-tab="sensors">Sensor Analysis</button>
+    <button class="tab" data-tab="comms">XMPP Communication</button>
+    <button class="tab" data-tab="explanation">Diagnostic Explanation</button>
+    <button class="tab" data-tab="lab">Experiment Lab</button>
+    <button class="tab" data-tab="evaluation">Evaluation Metrics</button>
+  </nav>
+
+  <section class="status-strip" aria-label="Live Telemetry Summary">
+    <div class="kpi">
+      <span class="kpi-label">Scenario</span>
+      <span id="kpi-scenario" class="kpi-value mono">Exp_1187_pb_ADAPT-Lite</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Strategy</span>
+      <span id="kpi-strategy" class="kpi-value">cooperative_mas</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Replay Time</span>
+      <span id="kpi-time" class="kpi-value mono">0.0 s / 240.0 s</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Agents Online</span>
+      <span id="kpi-agents" class="kpi-value mono">5 / 5</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Active Anomalies</span>
+      <span id="kpi-anomalies" class="kpi-value mono">0</span>
+    </div>
+    <div class="kpi kpi-wide">
+      <span class="kpi-label">Diagnostic Conclusion</span>
+      <span id="kpi-conclusion" class="kpi-value">Awaiting replay…</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Uncertainty / Abort</span>
+      <span id="kpi-uncertainty" class="kpi-value">None</span>
+    </div>
+  </section>
+
+  <section class="quick-controls">
+    <label>Scenario
+      <select id="quick-scenario"></select>
+    </label>
+    <label>Strategy
+      <select id="quick-strategy">
+        <option value="cooperative_mas">Cooperative MAS (SPADE XMPP)</option>
+        <option value="centralized">Centralized Baseline</option>
+        <option value="independent_local">Independent Local Baseline</option>
+      </select>
+    </label>
+    <label>Speed
+      <select id="quick-speed">
+        <option value="5">5x</option>
+        <option value="20" selected>20x</option>
+        <option value="60">60x</option>
+        <option value="180">Max (Batch)</option>
+      </select>
+    </label>
+    <div class="btn-group">
+      <button id="btn-play" class="btn btn-primary">Run Replay</button>
+      <button id="btn-pause" class="btn">Pause</button>
+      <button id="btn-step" class="btn">Step</button>
+      <button id="btn-stop" class="btn btn-danger">Stop</button>
+      <button id="btn-eval" class="btn">Check Ground Truth</button>
+      <button id="btn-export" class="btn">Export JSON</button>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- TAB 1: OVERVIEW + SCHEMATIC -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="boundary-bar">
+        <div class="boundary-item modelled">
+          <strong>Electrical Power System (ADAPT-Lite)</strong>
+          <span>MODELLED — 14 Components / 11 Sensors</span>
+        </div>
+        <div id="unmodelled-systems" class="unmodelled-list"></div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="card schematic-card">
+          <div class="card-header">
+            <h2>ADAPT-Lite Electrical Power System Schematic (DXC'10 DPI Topology)</h2>
+            <div class="legend">
+              <span class="leg normal">Normal</span>
+              <span class="leg anomaly">Suspected</span>
+              <span class="leg fault">Supported Fault</span>
+              <span class="leg symptom">Downstream Symptom</span>
+              <span class="leg missing">Missing Data</span>
+              <span class="leg unavailable">Agent Offline</span>
+            </div>
+          </div>
+          <div id="schematic-container" class="schematic-wrap"></div>
+        </div>
+
+        <aside class="card inspector-card">
+          <div class="card-header">
+            <h2>Component &amp; Evidence Inspector</h2>
+          </div>
+          <div id="component-inspector" class="inspector-body">
+            <p class="muted">Select any component on the ADAPT-Lite schematic to inspect its owning agent, attached sensors, live readings, and diagnostic hypotheses.</p>
+          </div>
+          <div id="gt-eval-box" class="eval-callout hidden"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: AGENTS -->
+    <section id="tab-agents" class="tab-panel">
+      <div id="agents-grid" class="agents-grid"></div>
+    </section>
+
+    <!-- TAB 3: SENSORS -->
+    <section id="tab-sensors" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Sensor Time-Series &amp; Residual Analysis</h2>
+          <div class="sensor-toolbar">
+            <label>Channel
+              <select id="sensor-select"></select>
+            </label>
+            <span id="sensor-meta" class="muted mono"></span>
+          </div>
+        </div>
+        <div id="sensor-charts" class="charts-stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COMMUNICATION -->
+    <section id="tab-comms" class="tab-panel">
+      <div class="comms-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Live SPADE XMPP Interaction Graph</h2>
+            <span id="comm-stats" class="muted mono">0 messages</span>
+          </div>
+          <div id="comm-network" class="comm-network"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>FIPA-ACL Message Log</h2>
+            <label>Performative
+              <select id="perf-filter">
+                <option value="all">All</option>
+                <option value="query-ref">QUERY-REF</option>
+                <option value="query-if">QUERY-IF</option>
+                <option value="inform">INFORM</option>
+                <option value="confirm">CONFIRM</option>
+                <option value="disconfirm">DISCONFIRM</option>
+                <option value="propose">PROPOSE</option>
+                <option value="accept-proposal">ACCEPT-PROPOSAL</option>
+                <option value="reject-proposal">REJECT-PROPOSAL</option>
+                <option value="failure">FAILURE</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>Sim t</th><th>Sender → Recipient</th><th>Performative</th><th>Conv ID</th><th>Summary</th><th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody id="comms-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXPLANATION -->
+    <section id="tab-explanation" class="tab-panel">
+      <div id="explanation-panel" class="card explanation-card"></div>
+    </section>
+
+    <!-- TAB 6: EXPERIMENT LAB -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-header"><h2>Controlled Simulation Perturbations (Offline Only)</h2></div>
+          <form id="lab-form" class="lab-form">
+            <label>Benchmark Scenario
+              <select id="lab-scenario"></select>
+            </label>
+            <label>Diagnostic Strategy
+              <select id="lab-strategy">
+                <option value="cooperative_mas">Cooperative MAS (SPADE XMPP)</option>
+                <option value="centralized">Centralized Model-Based (Baseline 2)</option>
+                <option value="independent_local">Independent Local (Baseline 1)</option>
+              </select>
+            </label>
+            <label>Replay Speed (1x – 180x)
+              <input id="lab-speed" type="number" min="1" max="180" value="30" />
+            </label>
+            <label>XMPP Message Drop Probability (E6)
+              <input id="lab-drop-prob" type="number" min="0" max="1" step="0.05" value="0" />
+            </label>
+            <label>XMPP Transit Delay ms (E6)
+              <input id="lab-delay-ms" type="number" min="0" max="2000" step="25" value="0" />
+            </label>
+            <label>Random Missing Sensor Dropout Rate (E5, Category 4)
+              <input id="lab-drop-rate" type="number" min="0" max="0.95" step="0.05" value="0" />
+            </label>
+            <label>Seed (Reproducibility)
+              <input id="lab-seed" type="number" value="42" />
+            </label>
+            <fieldset class="checkbox-group">
+              <legend>Disable Simulated Agents (E6/E7)</legend>
+              <label><input type="checkbox" name="disabled_agent" value="source_agent" /> Agent A (Source)</label>
+              <label><input type="checkbox" name="disabled_agent" value="distribution_agent" /> Agent B (Distribution)</label>
+              <label><input type="checkbox" name="disabled_agent" value="load_agent" /> Agent C (Load)</label>
+              <label><input type="checkbox" name="disabled_agent" value="sensor_agent" /> Agent D (Sensor Integrity)</label>
+              <label><input type="checkbox" name="disabled_agent" value="reporting_agent" /> Agent E (Reporting)</label>
+            </fieldset>
+            <fieldset class="checkbox-group">
+              <legend>Cooperation Ablations (E7)</legend>
+              <label><input type="checkbox" id="lab-no-sensor-agent" /> Disable Agent D Verification</label>
+              <label><input type="checkbox" id="lab-no-cross" /> Disable Boundary Queries</label>
+            </fieldset>
+            <fieldset class="checkbox-group">
+              <legend>Mask Specific Sensors (Category 4)</legend>
+              <div id="lab-mask-sensors" class="sensor-checks"></div>
+            </fieldset>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Launch Experiment Run</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Live Experiment Session Output &amp; Ground-Truth Check</h2></div>
+          <div id="lab-output" class="lab-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: EVALUATION -->
+    <section id="tab-evaluation" class="tab-panel">
+      <div id="eval-dashboard" class="eval-grid"></div>
+    </section>
+  </main>
+
+  <script type="module" src="dist/app.js"></script>
+</body>
+</html>

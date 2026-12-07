@@ -1,0 +1,13 @@
+experiment,condition,n_runs,detection_rate,fpr,component_acc,mode_acc,unresolved_rate,ambiguous_rate,mean_messages,mean_wall_time_ms,total_dxc10_cost
+E5,Nominal baseline (0% sensor masking),12,1.0,0.0,1.0,1.0,0.0,0.0,187.58,1589.71,10.0
+E5,Missing E265 (AC voltage sensor masked),12,0.9,0.0,0.9,0.9,0.0,0.0,180.75,1555.46,10.0
+E5,Missing IT240 (Source current sensor masked),12,1.0,0.0,0.8,0.8,0.0,0.1667,166.58,1369.83,10.0
+E5,Random 25% sensor dropout (3 seeds),36,1.0,1.0,0.9,0.8,0.1667,0.25,239.97,1311.63,360.0
+E5,Random 50% sensor dropout (3 seeds),36,1.0,0.8333,0.9,0.8,0.1389,0.2222,245.67,993.76,360.0
+E6,XMPP message drop 10% (3 seeds),36,1.0,0.0,0.9667,0.9667,0.0,0.0,170.25,6492.89,30.0
+E6,XMPP message drop 30% (3 seeds),36,1.0,0.0,1.0,0.9667,0.0,0.0,141.75,7495.87,30.0
+E6,XMPP message drop 60% (3 seeds),36,0.7667,0.0,0.7667,0.7333,0.0,0.0,105.25,7648.98,140.0
+E6,XMPP transit delay 25 ms,12,1.0,0.0,1.0,1.0,0.0,0.0,186.83,4129.68,10.0
+E6,Agent B (distribution_agent) unavailable,12,0.9,0.0,0.7,0.7,0.0,0.0833,113.58,5750.93,120.0
+E7,Ablation: Disable Agent D (Sensor Integrity),12,1.0,0.0,1.0,1.0,0.0,0.0,107.25,7294.73,10.0
+E7,Ablation: Disable cross-agent boundary queries,12,1.0,0.0,0.6,0.6,0.0,0.3333,19.5,1384.84,130.0

@@ -1,0 +1,48 @@
+# Virtual environments & packaging
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Python caches & coverage
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend dependencies & compiled bundle (built via `cd frontend && npm run build`)
+frontend/node_modules/
+frontend/dist/
+
+# Credentials, environment secrets & TLS material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*credentials*.json
+
+# OS, editor & temporary runtime files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+*.log
+tmp/
+
+# Third-party datasets & reference PDFs without explicit redistribution permission
+# Preserved via data/README.md, data/DATA_MANIFEST.json, data/DATA_DICTIONARY.csv, and scripts/download_data.py
+data/raw/
+data/processed/
+docs/evidence/

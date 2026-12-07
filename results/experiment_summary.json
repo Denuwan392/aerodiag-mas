@@ -1,0 +1,485 @@
+{
+  "e4_comparison": {
+    "independent_local": {
+      "n_total": 39,
+      "n_nominal": 5,
+      "n_faulty": 34,
+      "tp": 34,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "fault_detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "exact_component_isolation_accuracy": 0.7941,
+      "exact_mode_accuracy": 0.7647,
+      "top_3_diagnostic_accuracy": 0.9706,
+      "unresolved_rate": 0.0513,
+      "ambiguous_rate": 0.359,
+      "mean_detection_delay_s": 12.123,
+      "mean_isolation_delay_s": 17.164,
+      "mean_wall_time_ms": 903.09,
+      "mean_messages": 0.0,
+      "total_messages": 0,
+      "mean_comm_bytes": 0.0,
+      "total_dxc10_cost": 220.0,
+      "confusion_matrix": {
+        "DC485": {
+          "DC485": 8
+        },
+        "NOMINAL": {
+          "NOMINAL": 5
+        },
+        "E240": {
+          "E240": 1
+        },
+        "E242": {
+          "E242": 1
+        },
+        "E265": {
+          "INV2": 1
+        },
+        "E281": {
+          "E281": 1
+        },
+        "IT240": {
+          "IT240": 2
+        },
+        "IT267": {
+          "AC483": 3
+        },
+        "IT281": {
+          "DC485": 2
+        },
+        "ST516": {
+          "ST516": 1
+        },
+        "AC483": {
+          "AC483": 7
+        },
+        "CB262": {
+          "E240": 1
+        },
+        "FAN416": {
+          "FAN416": 3
+        },
+        "INV2": {
+          "INV2": 1
+        },
+        "BAT2": {
+          "BAT2": 1
+        },
+        "EY244": {
+          "EY244": 1
+        }
+      }
+    },
+    "centralized": {
+      "n_total": 39,
+      "n_nominal": 5,
+      "n_faulty": 34,
+      "tp": 34,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "fault_detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "exact_component_isolation_accuracy": 1.0,
+      "exact_mode_accuracy": 0.9706,
+      "top_3_diagnostic_accuracy": 1.0,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_detection_delay_s": 12.123,
+      "mean_isolation_delay_s": 14.299,
+      "mean_wall_time_ms": 862.71,
+      "mean_messages": 0.0,
+      "total_messages": 0,
+      "mean_comm_bytes": 0.0,
+      "total_dxc10_cost": 140.0,
+      "confusion_matrix": {
+        "DC485": {
+          "DC485": 8
+        },
+        "NOMINAL": {
+          "NOMINAL": 5
+        },
+        "E240": {
+          "E240": 1
+        },
+        "E242": {
+          "E242": 1
+        },
+        "E265": {
+          "E265": 1
+        },
+        "E281": {
+          "E281": 1
+        },
+        "IT240": {
+          "IT240": 2
+        },
+        "IT267": {
+          "IT267": 3
+        },
+        "IT281": {
+          "IT281": 2
+        },
+        "ST516": {
+          "ST516": 1
+        },
+        "AC483": {
+          "AC483": 7
+        },
+        "CB262": {
+          "CB262": 1
+        },
+        "FAN416": {
+          "FAN416": 3
+        },
+        "INV2": {
+          "INV2": 1
+        },
+        "BAT2": {
+          "BAT2": 1
+        },
+        "EY244": {
+          "EY244": 1
+        }
+      }
+    },
+    "cooperative_mas": {
+      "n_total": 39,
+      "n_nominal": 5,
+      "n_faulty": 34,
+      "tp": 34,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "fault_detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "exact_component_isolation_accuracy": 1.0,
+      "exact_mode_accuracy": 0.9706,
+      "top_3_diagnostic_accuracy": 1.0,
+      "unresolved_rate": 0.0513,
+      "ambiguous_rate": 0.1026,
+      "mean_detection_delay_s": 12.123,
+      "mean_isolation_delay_s": 14.299,
+      "mean_wall_time_ms": 1678.39,
+      "mean_messages": 309.13,
+      "total_messages": 12056,
+      "mean_comm_bytes": 593202.5,
+      "total_dxc10_cost": 140.0,
+      "confusion_matrix": {
+        "DC485": {
+          "DC485": 8
+        },
+        "NOMINAL": {
+          "NOMINAL": 5
+        },
+        "E240": {
+          "E240": 1
+        },
+        "E242": {
+          "E242": 1
+        },
+        "E265": {
+          "E265": 1
+        },
+        "E281": {
+          "E281": 1
+        },
+        "IT240": {
+          "IT240": 2
+        },
+        "IT267": {
+          "IT267": 3
+        },
+        "IT281": {
+          "IT281": 2
+        },
+        "ST516": {
+          "ST516": 1
+        },
+        "AC483": {
+          "AC483": 7
+        },
+        "CB262": {
+          "CB262": 1
+        },
+        "FAN416": {
+          "FAN416": 3
+        },
+        "INV2": {
+          "INV2": 1
+        },
+        "BAT2": {
+          "BAT2": 1
+        },
+        "EY244": {
+          "EY244": 1
+        }
+      }
+    }
+  },
+  "e3_ambiguity_cases": [
+    {
+      "scenario_id": "Exp_1127_011f_pb_ADAPT-Lite",
+      "ground_truth": "E265.Stuck",
+      "local_pred": "INV2.FailedOff",
+      "local_correct": false,
+      "mas_pred": "E265.Stuck",
+      "mas_correct": true,
+      "centralized_pred": "E265.Stuck",
+      "mas_messages": 76
+    },
+    {
+      "scenario_id": "Exp_1127_023f_pb_ADAPT-Lite",
+      "ground_truth": "IT267.Offset",
+      "local_pred": "AC483.ResistanceOffset",
+      "local_correct": false,
+      "mas_pred": "IT267.Offset",
+      "mas_correct": true,
+      "centralized_pred": "IT267.Offset",
+      "mas_messages": 154
+    },
+    {
+      "scenario_id": "Exp_1127_026f_pb_ADAPT-Lite",
+      "ground_truth": "IT267.Drift",
+      "local_pred": "AC483.ResistanceDrift",
+      "local_correct": false,
+      "mas_pred": "IT267.Drift",
+      "mas_correct": true,
+      "centralized_pred": "IT267.Drift",
+      "mas_messages": 156
+    },
+    {
+      "scenario_id": "Exp_1127_029f_pb_ADAPT-Lite",
+      "ground_truth": "IT267.IntermittentOffset",
+      "local_pred": "AC483.IntermittentResistanceOffset",
+      "local_correct": false,
+      "mas_pred": "IT267.IntermittentOffset",
+      "mas_correct": true,
+      "centralized_pred": "IT267.IntermittentOffset",
+      "mas_messages": 326
+    },
+    {
+      "scenario_id": "Exp_1127_032f_pb_ADAPT-Lite",
+      "ground_truth": "IT281.Offset",
+      "local_pred": "DC485.ResistanceOffset",
+      "local_correct": false,
+      "mas_pred": "IT281.Offset",
+      "mas_correct": true,
+      "centralized_pred": "IT281.Offset",
+      "mas_messages": 102
+    },
+    {
+      "scenario_id": "Exp_1127_035f_pb_ADAPT-Lite",
+      "ground_truth": "IT281.IntermittentOffset",
+      "local_pred": "DC485.IntermittentResistanceOffset",
+      "local_correct": false,
+      "mas_pred": "IT281.IntermittentOffset",
+      "mas_correct": true,
+      "centralized_pred": "IT281.IntermittentOffset",
+      "mas_messages": 739
+    },
+    {
+      "scenario_id": "Exp_1174_pb_ADAPT-Lite",
+      "ground_truth": "CB262.FailedOpen",
+      "local_pred": "E240.Offset",
+      "local_correct": false,
+      "mas_pred": "CB262.FailedOpen",
+      "mas_correct": true,
+      "centralized_pred": "CB262.FailedOpen",
+      "mas_messages": 403
+    },
+    {
+      "scenario_id": "Exp_1179_pb_ADAPT-Lite",
+      "ground_truth": "INV2.FailedOff",
+      "local_pred": "INV2.FailedOff",
+      "local_correct": true,
+      "mas_pred": "INV2.FailedOff",
+      "mas_correct": true,
+      "centralized_pred": "INV2.FailedOff",
+      "mas_messages": 274
+    }
+  ],
+  "stress_tests": [
+    {
+      "experiment": "E5",
+      "condition": "Nominal baseline (0% sensor masking)",
+      "n_runs": 12,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 1.0,
+      "mode_acc": 1.0,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 187.58,
+      "mean_wall_time_ms": 1589.71,
+      "total_dxc10_cost": 10.0
+    },
+    {
+      "experiment": "E5",
+      "condition": "Missing E265 (AC voltage sensor masked)",
+      "n_runs": 12,
+      "detection_rate": 0.9,
+      "fpr": 0.0,
+      "component_acc": 0.9,
+      "mode_acc": 0.9,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 180.75,
+      "mean_wall_time_ms": 1555.46,
+      "total_dxc10_cost": 10.0
+    },
+    {
+      "experiment": "E5",
+      "condition": "Missing IT240 (Source current sensor masked)",
+      "n_runs": 12,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 0.8,
+      "mode_acc": 0.8,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.1667,
+      "mean_messages": 166.58,
+      "mean_wall_time_ms": 1369.83,
+      "total_dxc10_cost": 10.0
+    },
+    {
+      "experiment": "E5",
+      "condition": "Random 25% sensor dropout (3 seeds)",
+      "n_runs": 36,
+      "detection_rate": 1.0,
+      "fpr": 1.0,
+      "component_acc": 0.9,
+      "mode_acc": 0.8,
+      "unresolved_rate": 0.1667,
+      "ambiguous_rate": 0.25,
+      "mean_messages": 239.97,
+      "mean_wall_time_ms": 1311.63,
+      "total_dxc10_cost": 360.0
+    },
+    {
+      "experiment": "E5",
+      "condition": "Random 50% sensor dropout (3 seeds)",
+      "n_runs": 36,
+      "detection_rate": 1.0,
+      "fpr": 0.8333,
+      "component_acc": 0.9,
+      "mode_acc": 0.8,
+      "unresolved_rate": 0.1389,
+      "ambiguous_rate": 0.2222,
+      "mean_messages": 245.67,
+      "mean_wall_time_ms": 993.76,
+      "total_dxc10_cost": 360.0
+    },
+    {
+      "experiment": "E6",
+      "condition": "XMPP message drop 10% (3 seeds)",
+      "n_runs": 36,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 0.9667,
+      "mode_acc": 0.9667,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 170.25,
+      "mean_wall_time_ms": 6492.89,
+      "total_dxc10_cost": 30.0
+    },
+    {
+      "experiment": "E6",
+      "condition": "XMPP message drop 30% (3 seeds)",
+      "n_runs": 36,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 1.0,
+      "mode_acc": 0.9667,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 141.75,
+      "mean_wall_time_ms": 7495.87,
+      "total_dxc10_cost": 30.0
+    },
+    {
+      "experiment": "E6",
+      "condition": "XMPP message drop 60% (3 seeds)",
+      "n_runs": 36,
+      "detection_rate": 0.7667,
+      "fpr": 0.0,
+      "component_acc": 0.7667,
+      "mode_acc": 0.7333,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 105.25,
+      "mean_wall_time_ms": 7648.98,
+      "total_dxc10_cost": 140.0
+    },
+    {
+      "experiment": "E6",
+      "condition": "XMPP transit delay 25 ms",
+      "n_runs": 12,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 1.0,
+      "mode_acc": 1.0,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 186.83,
+      "mean_wall_time_ms": 4129.68,
+      "total_dxc10_cost": 10.0
+    },
+    {
+      "experiment": "E6",
+      "condition": "Agent B (distribution_agent) unavailable",
+      "n_runs": 12,
+      "detection_rate": 0.9,
+      "fpr": 0.0,
+      "component_acc": 0.7,
+      "mode_acc": 0.7,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0833,
+      "mean_messages": 113.58,
+      "mean_wall_time_ms": 5750.93,
+      "total_dxc10_cost": 120.0
+    },
+    {
+      "experiment": "E7",
+      "condition": "Ablation: Disable Agent D (Sensor Integrity)",
+      "n_runs": 12,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 1.0,
+      "mode_acc": 1.0,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.0,
+      "mean_messages": 107.25,
+      "mean_wall_time_ms": 7294.73,
+      "total_dxc10_cost": 10.0
+    },
+    {
+      "experiment": "E7",
+      "condition": "Ablation: Disable cross-agent boundary queries",
+      "n_runs": 12,
+      "detection_rate": 1.0,
+      "fpr": 0.0,
+      "component_acc": 0.6,
+      "mode_acc": 0.6,
+      "unresolved_rate": 0.0,
+      "ambiguous_rate": 0.3333,
+      "mean_messages": 19.5,
+      "mean_wall_time_ms": 1384.84,
+      "total_dxc10_cost": 130.0
+    }
+  ],
+  "e9_note": "Multiple simultaneous faults not evaluated: NASA DXC'10 DPI (ADAPT-Lite) contains single-fault scenarios only (Table 1)."
+}

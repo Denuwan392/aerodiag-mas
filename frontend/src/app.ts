@@ -373,7 +373,7 @@ function renderStatusStrip(st: ReplayState): void {
     kpiUnc.textContent = "Abort: None";
   } else if (conc.primary_hypothesis) {
     const h = conc.primary_hypothesis;
-    kpiConc.textContent = `${h.component_id}.${h.fault_mode} (support ${h.support_score.toFixed(2)}) [${conc.status}]`;
+    kpiConc.textContent = `${hypothesisLabel(h)} · support ${h.support_score.toFixed(2)} · ${conc.status.replaceAll("_", " ")}`;
     kpiConc.style.color = conc.status === "DIAGNOSIS_SUPPORTED" ? "var(--fault)" : "var(--anomaly)";
     kpiUnc.textContent = `Abort: ${conc.abort_recommendation}${conc.ambiguity_group.length > 1 ? ` | Ambig: ${conc.ambiguity_group.length}` : ""}`;
   } else {
@@ -385,111 +385,105 @@ function renderStatusStrip(st: ReplayState): void {
   el<HTMLButtonElement>("btn-pause").textContent = st.paused ? "Resume" : "Pause";
 }
 
+// Presentation names verified against models/topology.py; identifiers remain unchanged.
+const EQUIPMENT: Record<string, [string, string]> = {
+  BAT2: ["Main Battery", "battery"], CB236: ["Main Circuit Breaker", "circuit-breaker"],
+  EY244: ["Main Power Relay", "relay"], EY260: ["Load Bank Relay", "relay"],
+  CB262: ["Inverter Input Breaker", "circuit-breaker"], INV2: ["DC-to-AC Power Inverter", "inverter"],
+  CB266: ["AC Load Circuit Breaker", "circuit-breaker"], CB280: ["DC Load Circuit Breaker", "circuit-breaker"],
+  EY272: ["AC Resistive Load Relay", "relay"], EY275: ["Fan Supply Relay", "relay"],
+  EY284: ["DC Resistive Load Relay", "relay"], AC483: ["AC Resistive Load", "ac-load"],
+  DC485: ["DC Resistive Load", "dc-load"], FAN416: ["Electrical Fan", "fan"],
+  TE228: ["Battery Temperature Sensor", "temperature-sensor"], ISH236: ["Main Breaker Position Sensor", "position-sensor"],
+  E240: ["Battery Bus Voltage Sensor", "voltage-sensor"], IT240: ["Source Current Sensor", "current-sensor"],
+  ESH244A: ["Main Relay Position Sensor", "position-sensor"], E242: ["Distribution Bus Voltage Sensor", "voltage-sensor"],
+  E265: ["Inverter Output Voltage Sensor", "voltage-sensor"], E281: ["DC Load Voltage Sensor", "voltage-sensor"],
+  IT267: ["AC Current Sensor", "current-sensor"], IT281: ["DC Load Current Sensor", "current-sensor"],
+  ST516: ["Fan Rotational Speed Sensor", "speed-sensor"],
+};
+const FAULT_NAMES: Record<string, string> = {
+  FailedOpen: "Circuit opened unexpectedly", StuckOpen: "Switch cannot close", StuckClosed: "Switch cannot open",
+  FailedOff: "Equipment stopped operating", AbruptParasiticLoad: "Unexpected extra battery load",
+  ResistanceOffset: "Resistance differs from normal", ResistanceDrift: "Resistance gradually changing",
+  IntermittentResistanceOffset: "Resistance changes intermittently", OverSpeed: "Fan running too fast",
+  UnderSpeed: "Fan running too slowly", Offset: "Sensor reading shifted", Drift: "Sensor reading gradually drifting",
+  Stuck: "Sensor reading frozen", IntermittentOffset: "Sensor reading shifts intermittently",
+};
+function equipmentName(id: string): string { return EQUIPMENT[id]?.[0] ?? id; }
+function faultName(code: string): string { return FAULT_NAMES[code] ?? code.replace(/([a-z])([A-Z])/g, "$1 $2"); }
+function hypothesisLabel(h: DiagnosticHypothesis): string {
+  return `${equipmentName(h.component_id)} — ${faultName(h.fault_mode)} (${h.component_id}.${h.fault_mode})`;
+}
+function reading(id: string, value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "No data";
+  const unit = topology?.sensors[id]?.units;
+  if (unit === "bool") return value >= 0.5 ? "Closed" : "Open";
+  return `${value.toFixed(unit === "RPM" ? 0 : 2)} ${unit === "DegF" ? "°F" : unit === "Amps" ? "A" : unit ?? ""}`;
+}
+function statusName(status: string): string {
+  const names: Record<string, string> = { normal: "Normal", supported_diagnosis: "Supported fault", downstream_symptom: "Downstream symptom", suspected_root_cause: "Suspected cause", anomaly_detected: "Anomaly detected", missing_data: "No data", agent_unavailable: "Agent offline" };
+  return names[status] ?? status.replaceAll("_", " ");
+}
 function renderSchematic(st: ReplayState): void {
+  if (!topology) return;
   const wrap = el("schematic-container");
-  const h = st.component_health;
-  const r = st.sensor_residuals;
-
-  const box = (id: string, x: number, y: number, w: number, hh: number, label: string, sub: string): string => {
-    const status = h[id] ?? "normal";
-    const col = HEALTH_COLORS[status] ?? "#22c55e";
-    const sel = selectedComponentId === id ? 'stroke-width="3"' : 'stroke-width="1.6"';
-    return `
-      <g class="comp-node" data-comp="${id}">
-        <rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="6" fill="#0f1724" stroke="${col}" ${sel}/>
-        <rect x="${x}" y="${y}" width="6" height="${hh}" rx="2" fill="${col}"/>
-        <text x="${x + 14}" y="${y + 20}" fill="#e6edf3" font-size="12" font-weight="700" font-family="ui-monospace,monospace">${label}</text>
-        <text x="${x + 14}" y="${y + 35}" fill="#8b9bb4" font-size="10">${sub}</text>
-      </g>`;
+  const positions: Record<string, [number, number]> = {
+    BAT2: [25, 60], CB236: [25, 290], EY244: [245, 290], EY260: [445, 290],
+    CB262: [445, 60], INV2: [645, 60], CB266: [845, 60],
+    EY272: [845, 290], EY275: [845, 520], CB280: [445, 750], EY284: [845, 750],
+    AC483: [1065, 290], FAN416: [1065, 520], DC485: [1065, 750],
   };
-
-  const sensorBadge = (sid: string, x: number, y: number, unit: string): string => {
-    const sr = r[sid];
-    const val = sr && sr.value !== null ? sr.value.toFixed(sid === "ST516" ? 0 : 2) : "NaN";
-    const col = sr?.missing_duration_s && sr.missing_duration_s > 5 ? "#64748b" : sr?.anomaly_active ? "#f59e0b" : "#38bdf8";
-    return `
-      <g>
-        <rect x="${x}" y="${y}" width="84" height="22" rx="4" fill="#131f30" stroke="${col}" stroke-width="1"/>
-        <text x="${x + 5}" y="${y + 14}" fill="#e6edf3" font-size="10" font-family="ui-monospace,monospace">${sid}: ${val}${unit}</text>
-      </g>`;
+  // Routes occupy dedicated gutters; endpoints and ownership come from the original topology.
+  const routes: Record<string, string> = {
+    "BAT2:CB236": "110,250 110,290", "CB236:EY244": "195,385 245,385",
+    "EY244:EY260": "415,385 445,385", "EY260:CB262": "530,290 530,250",
+    "CB262:INV2": "615,155 645,155", "INV2:CB266": "815,155 845,155",
+    "CB266:EY272": "930,250 930,290", "CB266:EY275": "1015,155 1035,155 1035,500 930,500 930,520",
+    "EY260:CB280": "530,480 530,750", "CB280:EY284": "615,845 845,845",
+    "EY272:AC483": "1015,385 1065,385", "EY275:FAN416": "1015,615 1065,615",
+    "EY284:DC485": "1015,845 1065,845",
   };
-
-  wrap.innerHTML = `
-    <svg viewBox="0 0 960 400" role="img" aria-label="NASA ADAPT-Lite Electrical Power System Schematic">
-      <!-- Agent Zone Frames -->
-      <rect x="10" y="10" width="240" height="200" rx="8" fill="rgba(56,189,248,0.03)" stroke="#1e3a5f" stroke-dasharray="4 4"/>
-      <text x="20" y="27" fill="#38bdf8" font-size="10" font-weight="600">AGENT A: POWER SOURCE</text>
-
-      <rect x="260" y="10" width="445" height="380" rx="8" fill="rgba(168,85,247,0.03)" stroke="#3b2d5f" stroke-dasharray="4 4"/>
-      <text x="272" y="27" fill="#c084fc" font-size="10" font-weight="600">AGENT B: POWER DISTRIBUTION</text>
-
-      <rect x="715" y="10" width="235" height="380" rx="8" fill="rgba(34,197,94,0.03)" stroke="#1d4d35" stroke-dasharray="4 4"/>
-      <text x="727" y="27" fill="#4ade80" font-size="10" font-weight="600">AGENT C: LOAD BANK 2</text>
-
-      <!-- Power Buses -->
-      <g stroke="#475569" stroke-width="2.5" fill="none">
-        <line x1="115" y1="90" x2="140" y2="90"/>
-        <line x1="230" y1="90" x2="280" y2="90"/>
-        <line x1="370" y1="90" x2="410" y2="90"/>
-        <!-- Split to AC & DC branches -->
-        <polyline points="500,90 520,90 520,75 540,75"/>
-        <line x1="610" y1="75" x2="625" y2="75"/>
-        <line x1="695" y1="75" x2="540" y2="155" opacity="0"/>
-        <!-- AC branch row 2 -->
-        <polyline points="695,75 705,75 705,155 540,155"/>
-        <polyline points="625,155 700,155 700,90 735,90"/>
-        <polyline points="700,155 700,185 735,185"/>
-        <line x1="815" y1="90" x2="845" y2="90"/>
-        <line x1="815" y1="185" x2="845" y2="185"/>
-        <!-- DC branch -->
-        <polyline points="500,90 520,90 520,300 540,300"/>
-        <line x1="625" y1="300" x2="735" y2="300"/>
-        <line x1="815" y1="300" x2="845" y2="300"/>
-      </g>
-
-      ${box("BAT2", 25, 65, 90, 48, "BAT2", "24V 100Ah")}
-      ${box("CB236", 140, 65, 90, 48, "CB236", "70A Cmd CB")}
-      ${box("EY244", 280, 65, 90, 48, "EY244", "Main Relay")}
-      ${box("EY260", 410, 65, 90, 48, "EY260", "LB2 Relay")}
-
-      ${box("CB262", 540, 50, 75, 46, "CB262", "70A CB")}
-      ${box("INV2", 625, 50, 72, 46, "INV2", "24DC->120AC")}
-      ${box("CB266", 540, 132, 85, 46, "CB266", "10A AC CB")}
-
-      ${box("EY272", 735, 66, 80, 46, "EY272", "L2C Relay")}
-      ${box("AC483", 845, 66, 92, 46, "AC483", "80Ω AC Load")}
-
-      ${box("EY275", 735, 162, 80, 46, "EY275", "L2F Relay")}
-      ${box("FAN416", 845, 162, 92, 46, "FAN416", "120W AC Fan")}
-
-      ${box("CB280", 540, 276, 85, 46, "CB280", "4A DC CB")}
-      ${box("EY284", 735, 276, 80, 46, "EY284", "L2H Relay")}
-      ${box("DC485", 845, 276, 92, 46, "DC485", "9.5Ω DC Load")}
-
-      <!-- Sensor Badges -->
-      ${sensorBadge("TE228", 25, 125, "°F")}
-      ${sensorBadge("ISH236", 140, 125, "")}
-      ${sensorBadge("E240", 140, 154, "V")}
-      ${sensorBadge("IT240", 140, 182, "A")}
-
-      ${sensorBadge("ESH244A", 280, 125, "")}
-      ${sensorBadge("E242", 280, 154, "V")}
-      ${sensorBadge("E265", 625, 102, "V")}
-      ${sensorBadge("E281", 540, 334, "V")}
-
-      ${sensorBadge("IT267", 735, 120, "A")}
-      ${sensorBadge("ST516", 845, 218, "rpm")}
-      ${sensorBadge("IT281", 735, 334, "A")}
-    </svg>
-  `;
-
-  wrap.querySelectorAll<SVGGElement>(".comp-node").forEach((node) => {
-    node.addEventListener("click", () => {
-      selectedComponentId = node.dataset.comp ?? null;
-      renderSchematic(st);
-      renderInspector(st);
-    });
-  });
+  const links = Object.values(topology.components).flatMap(c => c.downstream.map(id => {
+    const sourceStatus = st.component_health[c.component_id];
+    const targetStatus = st.component_health[id];
+    const status = targetStatus && targetStatus !== "normal" ? targetStatus : sourceStatus ?? "missing_data";
+    const color = status === "normal" ? "#58718a" : HEALTH_COLORS[status] ?? "#58718a";
+    return `<polyline data-edge="${c.component_id}:${id}" points="${routes[`${c.component_id}:${id}`]}" stroke="${color}" stroke-width="3" fill="none"><title>${c.component_id} → ${id}: ${statusName(status)}</title></polyline>`;
+  })).join("");
+  const cards = Object.entries(positions).map(([id, [x, y]]) => {
+    const c = topology!.components[id];
+    const status = st.component_health[id] ?? "missing_data";
+    const color = HEALTH_COLORS[status] ?? "#64748b";
+    return `<button class="equipment-card ${selectedComponentId === id ? "selected" : ""}" data-comp="${id}" style="left:${x}px;top:${y}px;--health:${color}" aria-label="${equipmentName(id)}, ${id}, ${statusName(status)}" aria-pressed="${selectedComponentId === id}">
+      <div class="equipment-visual"><img src="assets/equipment/${EQUIPMENT[id][1]}.webp" alt="Illustrative ${equipmentName(id)}" /></div>
+      <strong>${equipmentName(id)}</strong><span class="equipment-id">${id} · Agent ${c.owner_agent === "source_agent" ? "A" : c.owner_agent === "distribution_agent" ? "B" : "C"}</span>
+      <span class="equipment-status">${statusName(status)}</span>
+      <span class="equipment-readings">${c.sensors.map(sid => `<span title="${equipmentName(sid)}">${sid} ${reading(sid, st.sensor_residuals[sid]?.value)}</span>`).join("") || "No direct sensor"}</span>
+    </button>`;
+  }).join("");
+  const sensorGroups = ["source_agent", "distribution_agent", "load_agent"].map(owner => `<section class="sensor-group"><h3>${esc(topology!.agent_scopes[owner].name)} · sensors</h3><div class="sensor-grid">${Object.values(topology!.sensors).filter(s => s.owner_agent === owner).map(s => {
+    const sr = st.sensor_residuals[s.sensor_id];
+    const sensorHypothesis = st.conclusion?.primary_hypothesis?.component_id === s.sensor_id;
+    const health = sensorHypothesis ? (st.conclusion?.status === "DIAGNOSIS_SUPPORTED" ? "supported_diagnosis" : "suspected_root_cause") : sr?.value == null ? "missing_data" : sr.anomaly_active ? "anomaly_detected" : "normal";
+    return `<button class="sensor-tile" data-sensor="${s.sensor_id}" style="--health:${HEALTH_COLORS[health]}"><img src="assets/equipment/${EQUIPMENT[s.sensor_id][1]}.webp" alt="Illustrative ${equipmentName(s.sensor_id)}"/><span><strong>${equipmentName(s.sensor_id)}</strong><small>${s.sensor_id} · ${s.attached_to}</small><b>${reading(s.sensor_id, sr?.value)}</b><small>${statusName(health)}</small></span></button>`;
+  }).join("")}</div></section>`).join("");
+  wrap.innerHTML = `<p class="schematic-note">Follow the connected power paths. Select equipment for evidence; select a sensor for its readings over time. Scroll horizontally on smaller screens.</p><div class="schematic-scroll"><div class="power-canvas">
+    <div class="agent-region source-region"><h3>AGENT A <span>Power source</span></h3></div>
+    <div class="agent-region distribution-region"><h3>AGENT B <span>Power distribution</span></h3><span class="branch-label ac-label">AC conversion &amp; supply</span><span class="branch-label dc-label">DC supply</span></div>
+    <div class="agent-region load-region"><h3>AGENT C <span>Electrical loads</span></h3></div>
+    <svg class="power-connections" width="1260" height="960" aria-label="Original ADAPT-Lite electrical connections">${links}</svg>${cards}</div></div>
+    <p class="schematic-note">Illustrative equipment representations, not exact photographs of NASA hardware. Purple indicates a downstream symptom, not a confirmed physical fault.</p>
+    <div class="cross-agents"><span><strong>Agent D · Sensor Integrity</strong> Checks sensor health using cross-sensor evidence.</span><span><strong>Agent E · Diagnostic Coordinator</strong> Resolves causes, symptoms and uncertainty.</span></div>${sensorGroups}`;
+  wrap.querySelectorAll<HTMLButtonElement>("[data-comp]").forEach(node => node.addEventListener("click", () => {
+    selectedComponentId = node.dataset.comp ?? null;
+    renderSchematic(st); renderInspector(st);
+    el("component-inspector").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
+  wrap.querySelectorAll<HTMLButtonElement>("[data-sensor]").forEach(node => node.addEventListener("click", () => {
+    selectedSensorId = node.dataset.sensor!;
+    el<HTMLSelectElement>("sensor-select").value = selectedSensorId;
+    document.querySelector<HTMLButtonElement>('[data-tab="sensors"]')?.click();
+  }));
 }
 
 function renderInspector(st: ReplayState): void {
@@ -507,15 +501,15 @@ function renderInspector(st: ReplayState): void {
     .map((sid) => {
       const sr = st.sensor_residuals[sid];
       const u = topology?.sensors[sid]?.units ?? "";
-      return `<li><span class="mono">${sid}</span>: ${sr?.value ?? "NaN"} ${u} (res=${sr?.residual ?? 0}, ${sr?.anomaly_kind ?? "nominal"})</li>`;
+      return `<li><span class="mono">${esc(equipmentName(sid))} (${sid})</span>: ${reading(sid, sr?.value)} (deviation ${sr?.residual?.toFixed(2) ?? "—"} ${u}, ${esc(sr?.anomaly_kind ?? "nominal")})</li>`;
     })
     .join("");
 
   box.innerHTML = `
     <dl class="inspector-kv">
-      <dt>Component</dt><dd>${esc(comp.component_id)} (${esc(comp.component_type)})</dd>
-      <dt>Status</dt><dd style="color:${HEALTH_COLORS[health] ?? "#fff"}">${esc(health.toUpperCase())}</dd>
-      <dt>Owner Agent</dt><dd>${esc(comp.owner_agent)}</dd>
+      <dt>Component</dt><dd>${esc(equipmentName(comp.component_id))}<br/><small>${esc(comp.component_id)} · ${esc(comp.component_type)}</small></dd>
+      <dt>Status</dt><dd style="color:${HEALTH_COLORS[health] ?? "#fff"}">${esc(statusName(health))}</dd>
+      <dt>Owner Agent</dt><dd>${esc(topology.agent_scopes[comp.owner_agent]?.name ?? comp.owner_agent)}</dd>
       <dt>Upstream</dt><dd>${esc(comp.upstream.join(", ") || "Source Root")}</dd>
       <dt>Downstream</dt><dd>${esc(comp.downstream.join(", ") || "Terminal Load")}</dd>
     </dl>
@@ -529,7 +523,7 @@ function renderInspector(st: ReplayState): void {
             .map(
               (h) => `
         <div class="hyp-box">
-          <strong>${esc(h.component_id)}.${esc(h.fault_mode)}</strong> — score <span class="mono">${h.support_score.toFixed(2)}</span><br/>
+          <strong>${esc(hypothesisLabel(h))}</strong> — score <span class="mono">${h.support_score.toFixed(2)}</span><br/>
           <span class="muted">Supporting:</span> ${esc(h.supporting_evidence.join(", ") || "none")}<br/>
           <span class="muted">Contradicting:</span> ${esc(h.contradictory_evidence.join(", ") || "none")}<br/>
           <span class="muted">Unavailable:</span> ${esc(h.unavailable_evidence.join(", ") || "none")}
@@ -566,7 +560,7 @@ function renderAgents(st: ReplayState): void {
         .join(" | ");
       const hypHtml = ag.active_hypotheses
         .slice(0, 2)
-        .map((h) => `<li>${esc(h.component_id)}.${esc(h.fault_mode)} (${h.support_score.toFixed(2)})</li>`)
+        .map((h) => `<li>${esc(hypothesisLabel(h))} (${h.support_score.toFixed(2)})</li>`)
         .join("");
       const histHtml = ag.state_history
         .slice(-6)
@@ -720,7 +714,7 @@ function renderExplanation(st: ReplayState): void {
     .map(
       (h, i) => `
       <div class="hyp-box">
-        <strong>#${i + 1} ${esc(h.component_id)}.${esc(h.fault_mode)}</strong>
+        <strong>#${i + 1} ${esc(hypothesisLabel(h))}</strong>
         (support=<span class="mono">${h.support_score.toFixed(2)}</span>, proposed by <span class="mono">${esc(h.proposed_by || c.strategy)}</span>)<br/>
         <p>${esc(h.explanation)}</p>
         <div class="kv-mini"><span class="muted">Supporting:</span> ${esc(h.supporting_evidence.join(", ") || "none")}</div>
@@ -755,7 +749,7 @@ function renderLabOutput(st: ReplayState): void {
     <p><strong>Progress:</strong> <span class="mono">${st.sim_time_s.toFixed(1)}s</span> | Messages: <span class="mono">${st.total_messages}</span></p>
     <p><strong>Conclusion:</strong> ${
       st.conclusion?.primary_hypothesis
-        ? `<span class="mono">${esc(st.conclusion.primary_hypothesis.component_id)}.${esc(st.conclusion.primary_hypothesis.fault_mode)} (${st.conclusion.primary_hypothesis.support_score.toFixed(2)})</span> — ${esc(st.conclusion.status)}`
+        ? `<span class="mono">${esc(hypothesisLabel(st.conclusion.primary_hypothesis))} (${st.conclusion.primary_hypothesis.support_score.toFixed(2)})</span> — ${esc(st.conclusion.status)}`
         : esc(st.conclusion?.status ?? "Running…")
     }</p>
   `;
@@ -838,15 +832,16 @@ async function init(): Promise<void> {
 
   const sensorIds = Object.keys(topology.sensors);
   el<HTMLSelectElement>("sensor-select").innerHTML = sensorIds
-    .map((sid) => `<option value="${esc(sid)}">${esc(sid)}</option>`)
+    .map((sid) => `<option value="${esc(sid)}">${esc(equipmentName(sid))} — ${esc(sid)}</option>`)
     .join("");
   el<HTMLSelectElement>("sensor-select").value = selectedSensorId;
 
   el("lab-mask-sensors").innerHTML = sensorIds
-    .map((sid) => `<label><input type="checkbox" name="mask_sensor" value="${esc(sid)}" /> ${esc(sid)}</label>`)
+    .map((sid) => `<label><input type="checkbox" name="mask_sensor" value="${esc(sid)}" /> ${esc(equipmentName(sid))} (${esc(sid)})</label>`)
     .join("");
 
   currentState = await fetchJson<ReplayState>("/api/replay/state");
+  el<HTMLSelectElement>("quick-scenario").value = currentState.scenario_id;
   renderAll();
   connectWebSocket();
   void loadAndRenderSeries("Exp_1187_pb_ADAPT-Lite");

@@ -6,7 +6,7 @@
   <title>AeroDiag-MAS — Aerospace EPS Multi-Agent Diagnostic Workstation</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="overview-mode">
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">AD</div>
@@ -32,7 +32,15 @@
     <button class="tab" data-tab="evaluation">Evaluation Metrics</button>
   </nav>
 
-  <section class="status-strip" aria-label="Live Telemetry Summary">
+  <div id="shared-controls-host"></div>
+
+  <main class="workspace">
+    <!-- TAB 1: OVERVIEW + SCHEMATIC -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="overview-grid">
+        <aside class="card simulation-sidebar" aria-label="Simulation Control">
+          <h2>Simulation Control</h2>
+          <div id="overview-controls">  <section class="status-strip" aria-label="Live Telemetry Summary">
     <div class="kpi">
       <span class="kpi-label">Scenario</span>
       <span id="kpi-scenario" class="kpi-value mono">Exp_1187_pb_ADAPT-Lite</span>
@@ -43,7 +51,7 @@
     </div>
     <div class="kpi">
       <span class="kpi-label">Replay Time</span>
-      <span id="kpi-time" class="kpi-value mono">0.0 s / 240.0 s</span>
+      <span id="kpi-time" class="kpi-value mono">0.0 s / 240.0 s</span><progress id="replay-progress" value="0" max="1" aria-label="Replay progress"></progress>
     </div>
     <div class="kpi">
       <span class="kpi-label">Agents Online</span>
@@ -92,21 +100,12 @@
     </div>
   </section>
 
-  <main class="workspace">
-    <!-- TAB 1: OVERVIEW + SCHEMATIC -->
-    <section id="tab-overview" class="tab-panel active">
-      <div class="boundary-bar">
-        <div class="boundary-item modelled">
-          <strong>Electrical Power System (ADAPT-Lite)</strong>
-          <span>MODELLED — 14 Components / 11 Sensors</span>
-        </div>
-        <div id="unmodelled-systems" class="unmodelled-list"></div>
-      </div>
-
-      <div class="overview-grid">
+</div>
+          <details class="scope-details"><summary>System scope · ADAPT-Lite</summary><p>14 electrical components · 11 sensors</p><div id="unmodelled-systems" class="unmodelled-list"></div></details>
+        </aside>
         <div class="card schematic-card">
           <div class="card-header">
-            <h2>ADAPT-Lite Electrical Power System Schematic (DXC'10 DPI Topology)</h2>
+            <h2>Electrical System · ADAPT-Lite</h2>
             <div class="legend">
               <span class="leg normal">Normal</span>
               <span class="leg anomaly">Suspected</span>
@@ -116,18 +115,28 @@
               <span class="leg unavailable">Agent Offline</span>
             </div>
           </div>
-          <div id="schematic-container" class="schematic-wrap"></div>
+          <div class="schematic-toolbar" aria-label="Schematic view controls">
+            <button id="view-fit" class="btn">Fit to view</button><button id="view-out" class="btn" aria-label="Zoom out">−</button><output id="view-scale">100%</output><button id="view-in" class="btn" aria-label="Zoom in">+</button><button id="view-reset" class="btn">Reset zoom</button><span>Drag background to pan</span>
+          </div>
+          <div id="schematic-container" class="schematic-wrap">
+            <div id="schematic-viewport" class="schematic-scroll" tabindex="0" aria-label="Electrical schematic; scroll or drag background to pan"><div id="schematic-stage"><div id="power-canvas" class="power-canvas"></div></div></div>
+          </div>
+          <div class="cross-agents"><span><strong>Agent D · Sensor Integrity</strong> Cross-sensor health checks</span><span><strong>Agent E · Coordinator</strong> Causes, symptoms &amp; uncertainty</span></div>
+          <p class="schematic-note">Illustrative equipment, not NASA hardware photographs. Purple = downstream symptom, not a confirmed fault.</p>
         </div>
 
+        <div class="monitoring-sidebar">
+          <section class="card sensor-panel"><h2>Sensor Monitoring <span>11 channels</span></h2><div id="sensor-monitoring" class="panel-scroll"></div></section>
         <aside class="card inspector-card">
           <div class="card-header">
             <h2>Component &amp; Evidence Inspector</h2>
           </div>
-          <div id="component-inspector" class="inspector-body">
+          <div class="panel-scroll inspector-scroll"><div id="component-inspector" class="inspector-body">
             <p class="muted">Select any component on the ADAPT-Lite schematic to inspect its owning agent, attached sensors, live readings, and diagnostic hypotheses.</p>
           </div>
-          <div id="gt-eval-box" class="eval-callout hidden"></div>
+          <div id="gt-eval-box" class="eval-callout hidden"></div></div>
         </aside>
+        </div>
       </div>
     </section>
 

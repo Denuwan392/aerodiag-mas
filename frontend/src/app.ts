@@ -232,11 +232,70 @@ function connectWebSocket(): void {
   };
 }
 
+
+const SCHEMATIC_WIDTH = 850, SCHEMATIC_HEIGHT = 700;
+let schematicZoom = 1;
+let autoFitSchematic = true;
+function moveSimulationControls(overview: boolean): void {
+  document.body.classList.toggle("overview-mode", overview);
+  const host = el(overview ? "overview-controls" : "shared-controls-host");
+  document.querySelectorAll<HTMLElement>(".quick-controls, .status-strip").forEach(panel => host.append(panel));
+  if (overview) requestAnimationFrame(() => { if (autoFitSchematic) fitSchematic(); });
+}
+function applySchematicZoom(scale: number): void {
+  const viewport = el("schematic-viewport");
+  const previous = schematicZoom;
+  const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / previous;
+  const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / previous;
+  schematicZoom = Math.max(0.25, Math.min(2.5, scale));
+  el("power-canvas").style.transform = `scale(${schematicZoom})`;
+  el("schematic-stage").style.width = `${SCHEMATIC_WIDTH * schematicZoom}px`;
+  el("schematic-stage").style.height = `${SCHEMATIC_HEIGHT * schematicZoom}px`;
+  el("view-scale").textContent = `${Math.round(schematicZoom * 100)}%`;
+  viewport.scrollLeft = centerX * schematicZoom - viewport.clientWidth / 2;
+  viewport.scrollTop = centerY * schematicZoom - viewport.clientHeight / 2;
+}
+function fitSchematic(): void {
+  const viewport = el("schematic-viewport");
+  if (!viewport.clientWidth || !viewport.clientHeight) return;
+  applySchematicZoom(Math.min((viewport.clientWidth - 12) / SCHEMATIC_WIDTH, (viewport.clientHeight - 12) / SCHEMATIC_HEIGHT));
+  viewport.scrollTo(0, 0);
+}
+function setupWorkstation(): void {
+  // Move the original nodes, preserving their IDs and event handlers across tabs.
+  const controls = document.querySelector(".quick-controls")!;
+  el("overview-controls").prepend(controls);
+  el("view-fit").addEventListener("click", () => { autoFitSchematic = true; fitSchematic(); });
+  el("view-reset").addEventListener("click", () => { autoFitSchematic = false; applySchematicZoom(1); });
+  el("view-in").addEventListener("click", () => { autoFitSchematic = false; applySchematicZoom(schematicZoom * 1.2); });
+  el("view-out").addEventListener("click", () => { autoFitSchematic = false; applySchematicZoom(schematicZoom / 1.2); });
+  const viewport = el("schematic-viewport");
+  let drag: { x: number; y: number; left: number; top: number } | null = null;
+  viewport.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || (ev.target as Element).closest("button")) return;
+    drag = { x: ev.clientX, y: ev.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+    viewport.setPointerCapture(ev.pointerId);
+    viewport.classList.add("panning");
+    ev.preventDefault();
+  });
+  viewport.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    viewport.scrollLeft = drag.left - (ev.clientX - drag.x);
+    viewport.scrollTop = drag.top - (ev.clientY - drag.y);
+  });
+  const endDrag = () => { drag = null; viewport.classList.remove("panning"); };
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+  viewport.addEventListener("lostpointercapture", endDrag);
+  new ResizeObserver(() => { if (autoFitSchematic) fitSchematic(); }).observe(viewport);
+}
+
 function setupTabs(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>(".tabbar .tab");
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.tab;
+      moveSimulationControls(target === "overview");
       buttons.forEach((b) => b.classList.toggle("active", b === btn));
       document.querySelectorAll<HTMLElement>(".tab-panel").forEach((p) => {
         p.classList.toggle("active", p.id === `tab-${target}`);
@@ -347,6 +406,8 @@ function renderAll(): void {
 }
 
 function renderStatusStrip(st: ReplayState): void {
+  el<HTMLProgressElement>("replay-progress").max = st.total_ticks || 1;
+  el<HTMLProgressElement>("replay-progress").value = st.tick_index;
   el("kpi-scenario").textContent = st.scenario_id;
   el("kpi-strategy").textContent = st.strategy;
   el("kpi-time").textContent = `${st.sim_time_s.toFixed(1)} s (${st.tick_index}/${st.total_ticks})`;
@@ -428,20 +489,20 @@ function renderSchematic(st: ReplayState): void {
   if (!topology) return;
   const wrap = el("schematic-container");
   const positions: Record<string, [number, number]> = {
-    BAT2: [25, 60], CB236: [25, 290], EY244: [245, 290], EY260: [445, 290],
-    CB262: [445, 60], INV2: [645, 60], CB266: [845, 60],
-    EY272: [845, 290], EY275: [845, 520], CB280: [445, 750], EY284: [845, 750],
-    AC483: [1065, 290], FAN416: [1065, 520], DC485: [1065, 750],
+    BAT2: [10, 50], CB236: [10, 215], EY244: [180, 215], EY260: [350, 215],
+    CB262: [180, 50], INV2: [350, 50], CB266: [520, 50],
+    EY272: [520, 215], EY275: [520, 380], CB280: [350, 545], EY284: [520, 545],
+    AC483: [690, 215], FAN416: [690, 380], DC485: [690, 545],
   };
-  // Routes occupy dedicated gutters; endpoints and ownership come from the original topology.
+  // All 13 original edges, routed through reserved gutters between 150 × 145 cards.
   const routes: Record<string, string> = {
-    "BAT2:CB236": "110,250 110,290", "CB236:EY244": "195,385 245,385",
-    "EY244:EY260": "415,385 445,385", "EY260:CB262": "530,290 530,250",
-    "CB262:INV2": "615,155 645,155", "INV2:CB266": "815,155 845,155",
-    "CB266:EY272": "930,250 930,290", "CB266:EY275": "1015,155 1035,155 1035,500 930,500 930,520",
-    "EY260:CB280": "530,480 530,750", "CB280:EY284": "615,845 845,845",
-    "EY272:AC483": "1015,385 1065,385", "EY275:FAN416": "1015,615 1065,615",
-    "EY284:DC485": "1015,845 1065,845",
+    "BAT2:CB236": "85,195 85,215", "CB236:EY244": "160,287 180,287",
+    "EY244:EY260": "330,287 350,287", "EY260:CB262": "425,215 425,205 255,205 255,195",
+    "CB262:INV2": "330,122 350,122", "INV2:CB266": "500,122 520,122",
+    "CB266:EY272": "595,195 595,215", "CB266:EY275": "595,195 595,205 510,205 510,452 520,452",
+    "EY260:CB280": "425,360 425,545", "CB280:EY284": "500,617 520,617",
+    "EY272:AC483": "670,287 690,287", "EY275:FAN416": "670,452 690,452",
+    "EY284:DC485": "670,617 690,617",
   };
   const links = Object.values(topology.components).flatMap(c => c.downstream.map(id => {
     const sourceStatus = st.component_health[c.component_id];
@@ -467,19 +528,22 @@ function renderSchematic(st: ReplayState): void {
     const health = sensorHypothesis ? (st.conclusion?.status === "DIAGNOSIS_SUPPORTED" ? "supported_diagnosis" : "suspected_root_cause") : sr?.value == null ? "missing_data" : sr.anomaly_active ? "anomaly_detected" : "normal";
     return `<button class="sensor-tile" data-sensor="${s.sensor_id}" style="--health:${HEALTH_COLORS[health]}"><img src="assets/equipment/${EQUIPMENT[s.sensor_id][1]}.webp" alt="Illustrative ${equipmentName(s.sensor_id)}"/><span><strong>${equipmentName(s.sensor_id)}</strong><small>${s.sensor_id} · ${s.attached_to}</small><b>${reading(s.sensor_id, sr?.value)}</b><small>${statusName(health)}</small></span></button>`;
   }).join("")}</div></section>`).join("");
-  wrap.innerHTML = `<p class="schematic-note">Follow the connected power paths. Select equipment for evidence; select a sensor for its readings over time. Scroll horizontally on smaller screens.</p><div class="schematic-scroll"><div class="power-canvas">
+  el("power-canvas").innerHTML = `
     <div class="agent-region source-region"><h3>AGENT A <span>Power source</span></h3></div>
-    <div class="agent-region distribution-region"><h3>AGENT B <span>Power distribution</span></h3><span class="branch-label ac-label">AC conversion &amp; supply</span><span class="branch-label dc-label">DC supply</span></div>
+    <div class="agent-region distribution-region"><h3>AGENT B <span>Power distribution</span></h3></div>
     <div class="agent-region load-region"><h3>AGENT C <span>Electrical loads</span></h3></div>
-    <svg class="power-connections" width="1260" height="960" aria-label="Original ADAPT-Lite electrical connections">${links}</svg>${cards}</div></div>
-    <p class="schematic-note">Illustrative equipment representations, not exact photographs of NASA hardware. Purple indicates a downstream symptom, not a confirmed physical fault.</p>
-    <div class="cross-agents"><span><strong>Agent D · Sensor Integrity</strong> Checks sensor health using cross-sensor evidence.</span><span><strong>Agent E · Diagnostic Coordinator</strong> Resolves causes, symptoms and uncertainty.</span></div>${sensorGroups}`;
+    <svg class="power-connections" width="850" height="700" aria-label="Original ADAPT-Lite electrical connections">${links}</svg>${cards}`;
+  el("sensor-monitoring").innerHTML = sensorGroups;
   wrap.querySelectorAll<HTMLButtonElement>("[data-comp]").forEach(node => node.addEventListener("click", () => {
     selectedComponentId = node.dataset.comp ?? null;
-    renderSchematic(st); renderInspector(st);
-    el("component-inspector").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    wrap.querySelectorAll<HTMLButtonElement>("[data-comp]").forEach(card => {
+      card.classList.toggle("selected", card === node);
+      card.setAttribute("aria-pressed", String(card === node));
+    });
+    renderInspector(currentState ?? st);
+    document.querySelector(".inspector-scroll")?.scrollTo(0, 0);
   }));
-  wrap.querySelectorAll<HTMLButtonElement>("[data-sensor]").forEach(node => node.addEventListener("click", () => {
+  el("sensor-monitoring").querySelectorAll<HTMLButtonElement>("[data-sensor]").forEach(node => node.addEventListener("click", () => {
     selectedSensorId = node.dataset.sensor!;
     el<HTMLSelectElement>("sensor-select").value = selectedSensorId;
     document.querySelector<HTMLButtonElement>('[data-tab="sensors"]')?.click();
@@ -506,12 +570,13 @@ function renderInspector(st: ReplayState): void {
     .join("");
 
   box.innerHTML = `
+    <div class="inspector-equipment"><img src="assets/equipment/${EQUIPMENT[comp.component_id][1]}.webp" alt="Illustrative ${esc(equipmentName(comp.component_id))}"/><strong>${esc(equipmentName(comp.component_id))}<small>${esc(comp.component_id)}</small></strong></div>
     <dl class="inspector-kv">
       <dt>Component</dt><dd>${esc(equipmentName(comp.component_id))}<br/><small>${esc(comp.component_id)} · ${esc(comp.component_type)}</small></dd>
       <dt>Status</dt><dd style="color:${HEALTH_COLORS[health] ?? "#fff"}">${esc(statusName(health))}</dd>
       <dt>Owner Agent</dt><dd>${esc(topology.agent_scopes[comp.owner_agent]?.name ?? comp.owner_agent)}</dd>
-      <dt>Upstream</dt><dd>${esc(comp.upstream.join(", ") || "Source Root")}</dd>
-      <dt>Downstream</dt><dd>${esc(comp.downstream.join(", ") || "Terminal Load")}</dd>
+      <dt>Upstream</dt><dd>${esc(comp.upstream.map(id => `${equipmentName(id)} (${id})`).join(", ") || "Source Root")}</dd>
+      <dt>Downstream</dt><dd>${esc(comp.downstream.map(id => `${equipmentName(id)} (${id})`).join(", ") || "Terminal Load")}</dd>
     </dl>
     <p>${esc(comp.description)}</p>
     <h4>Attached Sensors</h4>
@@ -813,6 +878,7 @@ async function loadAndRenderEvaluationDashboard(): Promise<void> {
 }
 
 async function init(): Promise<void> {
+  setupWorkstation();
   setupTabs();
   setupControls();
   topology = await fetchJson<TopologyResponse>("/api/topology");

@@ -4,21 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroDiag-MAS — Aerospace EPS Multi-Agent Diagnostic Workstation</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("aerodiag-theme") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="overview-mode">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">AD</div>
+      <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 29 18 5 32 29M10 20h16M18 5v26M5 29h9m8 0h9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="20" r="3" fill="currentColor"/></svg>
       <div>
-        <h1>AeroDiag-MAS</h1>
-        <p class="subtitle">Offline Educational Maintenance Decision-Support Prototype — NASA ADAPT-Lite EPS Benchmark</p>
+        <h1>AERODIAG<span class="brand-edition">MAS</span></h1>
+        <p class="subtitle">Electrical Systems Diagnostics</p>
       </div>
     </div>
     <div class="topbar-meta">
-      <span id="conn-pill" class="pill pill-neutral">XMPP / WS: Connecting…</span>
-      <span id="provenance-pill" class="pill pill-info">Category 1: NASA ADAPT-Lite</span>
-      <span class="pill pill-warn" title="Educational offline model only; never connects to aircraft">NON-AIRWORTHY / OFFLINE ONLY</span>
+      <span id="conn-pill" class="connection-state">Connecting…</span>
+      <span class="benchmark-label">NASA ADAPT-Lite <span>BENCHMARK</span></span>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false"><svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></svg><svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="theme-label">Light</span></button>
     </div>
   </header>
 
@@ -273,6 +274,8 @@
       <div id="eval-dashboard" class="eval-grid"></div>
     </section>
   </main>
+
+  <footer class="system-info"><span>Educational maintenance decision-support prototype · Offline only · Non-airworthy</span><span id="provenance-pill">Category 1: NASA ADAPT-Lite</span></footer>
 
   <script type="module" src="dist/app.js"></script>
 </body>

@@ -160,14 +160,14 @@ let cachedSeries: SeriesPayload | null = null;
 let ws: WebSocket | null = null;
 
 const HEALTH_COLORS: Record<string, string> = {
-  normal: "#22c55e",
-  anomaly_detected: "#f59e0b",
-  suspected_root_cause: "#f59e0b",
-  supported_diagnosis: "#ef4444",
-  downstream_symptom: "#a855f7",
-  missing_data: "#64748b",
-  agent_unavailable: "#94a3b8",
-  not_modelled: "#334155",
+  normal: "var(--normal)",
+  anomaly_detected: "var(--anomaly)",
+  suspected_root_cause: "var(--anomaly)",
+  supported_diagnosis: "var(--fault)",
+  downstream_symptom: "var(--symptom)",
+  missing_data: "var(--missing)",
+  agent_unavailable: "var(--offline)",
+  not_modelled: "var(--unmodelled)",
 };
 
 function esc(value: unknown): string {
@@ -204,8 +204,8 @@ function connectWebSocket(): void {
     pollTimer = window.setInterval(async () => {
       try {
         currentState = await fetchJson<ReplayState>("/api/replay/state");
-        pill.textContent = "XMPP / Live: Polling";
-        pill.className = "pill pill-ok";
+        pill.textContent = "Connected · polling";
+        pill.className = "connection-state is-connected";
         renderAll();
       } catch {
         // ignore transient poll error
@@ -217,12 +217,12 @@ function connectWebSocket(): void {
       window.clearInterval(pollTimer);
       pollTimer = null;
     }
-    pill.textContent = "XMPP / WS: Connected";
-    pill.className = "pill pill-ok";
+    pill.textContent = "Connected";
+    pill.className = "connection-state is-connected";
   };
   ws.onclose = () => {
-    pill.textContent = "XMPP / WS: Reconnecting…";
-    pill.className = "pill pill-warn";
+    pill.textContent = "Reconnecting…";
+    pill.className = "connection-state is-reconnecting";
     startPolling();
     setTimeout(connectWebSocket, 2000);
   };
@@ -232,6 +232,24 @@ function connectWebSocket(): void {
   };
 }
 
+
+function setupTheme(): void {
+  const toggle = el<HTMLButtonElement>("theme-toggle");
+  const sync = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} theme`);
+    toggle.title = `Switch to ${dark ? "light" : "dark"} theme`;
+    el("theme-label").textContent = dark ? "Dark" : "Light";
+  };
+  sync();
+  toggle.addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("aerodiag-theme", theme); } catch { /* Theme still works when storage is unavailable. */ }
+    sync();
+  });
+}
 
 const SCHEMATIC_WIDTH = 850, SCHEMATIC_HEIGHT = 700;
 let schematicZoom = 1;
@@ -420,12 +438,14 @@ function renderStatusStrip(st: ReplayState): void {
 
   const provPill = el("provenance-pill");
   provPill.textContent = st.data_category;
-  provPill.className = st.data_category.startsWith("Category 4") ? "pill pill-warn" : "pill pill-info";
+  provPill.className = st.data_category.startsWith("Category 4") ? "provenance-warning" : "";
 
   const conc = st.conclusion;
   const kpiConc = el("kpi-conclusion");
   const kpiUnc = el("kpi-uncertainty");
+  kpiConc.title = "Full diagnostic evidence is available in the inspector and Diagnostic Explanation tab.";
   if (!conc) {
+    kpiConc.style.color = "var(--text)";
     kpiConc.textContent = st.running ? "Monitoring telemetry…" : "Awaiting replay…";
     kpiUnc.textContent = "—";
   } else if (!conc.fault_detected) {
@@ -434,13 +454,16 @@ function renderStatusStrip(st: ReplayState): void {
     kpiUnc.textContent = "Abort: None";
   } else if (conc.primary_hypothesis) {
     const h = conc.primary_hypothesis;
-    kpiConc.textContent = `${hypothesisLabel(h)} · support ${h.support_score.toFixed(2)} · ${conc.status.replaceAll("_", " ")}`;
+    const abortText = conc.abort_recommendation === "Abort" ? "Recommended" : conc.abort_recommendation;
+    kpiConc.textContent = `${equipmentName(h.component_id)} — ${faultName(h.fault_mode)}. ${conc.status === "DIAGNOSIS_SUPPORTED" ? "Supported diagnosis" : "Under investigation"}.`;
+    kpiConc.title = `${hypothesisLabel(h)} · support ${h.support_score.toFixed(2)} · ${conc.status}`;
     kpiConc.style.color = conc.status === "DIAGNOSIS_SUPPORTED" ? "var(--fault)" : "var(--anomaly)";
-    kpiUnc.textContent = `Abort: ${conc.abort_recommendation}${conc.ambiguity_group.length > 1 ? ` | Ambig: ${conc.ambiguity_group.length}` : ""}`;
+    kpiUnc.textContent = `Abort: ${abortText}${conc.ambiguity_group.length > 1 ? ` | Ambig: ${conc.ambiguity_group.length}` : ""}`;
   } else {
+    const abortText = conc.abort_recommendation === "Abort" ? "Recommended" : conc.abort_recommendation;
     kpiConc.textContent = `${conc.status} (Anomalies unresolved)`;
     kpiConc.style.color = "var(--anomaly)";
-    kpiUnc.textContent = `Abort: ${conc.abort_recommendation}`;
+    kpiUnc.textContent = `Abort: ${abortText}`;
   }
 
   el<HTMLButtonElement>("btn-pause").textContent = st.paused ? "Resume" : "Pause";
@@ -508,16 +531,16 @@ function renderSchematic(st: ReplayState): void {
     const sourceStatus = st.component_health[c.component_id];
     const targetStatus = st.component_health[id];
     const status = targetStatus && targetStatus !== "normal" ? targetStatus : sourceStatus ?? "missing_data";
-    const color = status === "normal" ? "#58718a" : HEALTH_COLORS[status] ?? "#58718a";
+    const color = status === "normal" ? "var(--wire)" : HEALTH_COLORS[status] ?? "var(--wire)";
     return `<polyline data-edge="${c.component_id}:${id}" points="${routes[`${c.component_id}:${id}`]}" stroke="${color}" stroke-width="3" fill="none"><title>${c.component_id} → ${id}: ${statusName(status)}</title></polyline>`;
   })).join("");
   const cards = Object.entries(positions).map(([id, [x, y]]) => {
     const c = topology!.components[id];
     const status = st.component_health[id] ?? "missing_data";
-    const color = HEALTH_COLORS[status] ?? "#64748b";
-    return `<button class="equipment-card ${selectedComponentId === id ? "selected" : ""}" data-comp="${id}" style="left:${x}px;top:${y}px;--health:${color}" aria-label="${equipmentName(id)}, ${id}, ${statusName(status)}" aria-pressed="${selectedComponentId === id}">
+    const color = HEALTH_COLORS[status] ?? "var(--missing)";
+    return `<button class="equipment-card ${selectedComponentId === id ? "selected" : ""}" data-comp="${id}" data-health="${status}" style="left:${x}px;top:${y}px;--health:${color}" aria-label="${equipmentName(id)}, ${id}, ${statusName(status)}" aria-pressed="${selectedComponentId === id}">
       <div class="equipment-visual"><img src="assets/equipment/${EQUIPMENT[id][1]}.webp" alt="Illustrative ${equipmentName(id)}" /></div>
-      <strong>${equipmentName(id)}</strong><span class="equipment-id">${id} · Agent ${c.owner_agent === "source_agent" ? "A" : c.owner_agent === "distribution_agent" ? "B" : "C"}</span>
+      <strong>${equipmentName(id)}</strong><span class="equipment-id"><span class="mono">${id}</span> · Agent ${c.owner_agent === "source_agent" ? "A" : c.owner_agent === "distribution_agent" ? "B" : "C"}</span>
       <span class="equipment-status">${statusName(status)}</span>
       <span class="equipment-readings">${c.sensors.map(sid => `<span title="${equipmentName(sid)}">${sid} ${reading(sid, st.sensor_residuals[sid]?.value)}</span>`).join("") || "No direct sensor"}</span>
     </button>`;
@@ -526,7 +549,7 @@ function renderSchematic(st: ReplayState): void {
     const sr = st.sensor_residuals[s.sensor_id];
     const sensorHypothesis = st.conclusion?.primary_hypothesis?.component_id === s.sensor_id;
     const health = sensorHypothesis ? (st.conclusion?.status === "DIAGNOSIS_SUPPORTED" ? "supported_diagnosis" : "suspected_root_cause") : sr?.value == null ? "missing_data" : sr.anomaly_active ? "anomaly_detected" : "normal";
-    return `<button class="sensor-tile" data-sensor="${s.sensor_id}" style="--health:${HEALTH_COLORS[health]}"><img src="assets/equipment/${EQUIPMENT[s.sensor_id][1]}.webp" alt="Illustrative ${equipmentName(s.sensor_id)}"/><span><strong>${equipmentName(s.sensor_id)}</strong><small>${s.sensor_id} · ${s.attached_to}</small><b>${reading(s.sensor_id, sr?.value)}</b><small>${statusName(health)}</small></span></button>`;
+    return `<button class="sensor-tile" data-sensor="${s.sensor_id}" data-health="${health}" style="--health:${HEALTH_COLORS[health]}"><img src="assets/equipment/${EQUIPMENT[s.sensor_id][1]}.webp" alt="Illustrative ${equipmentName(s.sensor_id)}"/><span><strong>${equipmentName(s.sensor_id)}</strong><small>${s.sensor_id} · ${s.attached_to}</small><b>${reading(s.sensor_id, sr?.value)}</b><small>${statusName(health)}</small></span></button>`;
   }).join("")}</div></section>`).join("");
   el("power-canvas").innerHTML = `
     <div class="agent-region source-region"><h3>AGENT A <span>Power source</span></h3></div>
@@ -565,7 +588,7 @@ function renderInspector(st: ReplayState): void {
     .map((sid) => {
       const sr = st.sensor_residuals[sid];
       const u = topology?.sensors[sid]?.units ?? "";
-      return `<li><span class="mono">${esc(equipmentName(sid))} (${sid})</span>: ${reading(sid, sr?.value)} (deviation ${sr?.residual?.toFixed(2) ?? "—"} ${u}, ${esc(sr?.anomaly_kind ?? "nominal")})</li>`;
+      return `<li><span>${esc(equipmentName(sid))} <span class="mono">(${sid})</span></span>: ${reading(sid, sr?.value)} (deviation ${sr?.residual?.toFixed(2) ?? "—"} ${u}, ${esc(sr?.anomaly_kind ?? "nominal")})</li>`;
     })
     .join("");
 
@@ -573,7 +596,7 @@ function renderInspector(st: ReplayState): void {
     <div class="inspector-equipment"><img src="assets/equipment/${EQUIPMENT[comp.component_id][1]}.webp" alt="Illustrative ${esc(equipmentName(comp.component_id))}"/><strong>${esc(equipmentName(comp.component_id))}<small>${esc(comp.component_id)}</small></strong></div>
     <dl class="inspector-kv">
       <dt>Component</dt><dd>${esc(equipmentName(comp.component_id))}<br/><small>${esc(comp.component_id)} · ${esc(comp.component_type)}</small></dd>
-      <dt>Status</dt><dd style="color:${HEALTH_COLORS[health] ?? "#fff"}">${esc(statusName(health))}</dd>
+      <dt>Status</dt><dd style="color:${HEALTH_COLORS[health] ?? "var(--text)"}">${esc(statusName(health))}</dd>
       <dt>Owner Agent</dt><dd>${esc(topology.agent_scopes[comp.owner_agent]?.name ?? comp.owner_agent)}</dd>
       <dt>Upstream</dt><dd>${esc(comp.upstream.map(id => `${equipmentName(id)} (${id})`).join(", ") || "Source Root")}</dd>
       <dt>Downstream</dt><dd>${esc(comp.downstream.map(id => `${equipmentName(id)} (${id})`).join(", ") || "Terminal Load")}</dd>
@@ -663,8 +686,8 @@ function renderSensorCharts(): void {
 
   const cursorT = currentState?.sim_time_s ?? 240;
   stack.innerHTML = `
-    <div class="chart-box">${drawLineSvg("Observed vs Expected Baseline", s.t, s.observed, s.expected, cursorT, meta?.units ?? "", "#38bdf8", "#22c55e")}</div>
-    <div class="chart-box">${drawLineSvg("Residual (Observed - Expected)", s.t, s.residual, s.t.map(() => 0), cursorT, meta?.units ?? "", "#f59e0b", "#475569")}</div>
+    <div class="chart-box">${drawLineSvg("Observed vs Expected Baseline", s.t, s.observed, s.expected, cursorT, meta?.units ?? "", "var(--accent)", "var(--normal)")}</div>
+    <div class="chart-box">${drawLineSvg("Residual (Observed - Expected)", s.t, s.residual, s.t.map(() => 0), cursorT, meta?.units ?? "", "var(--anomaly)", "var(--wire)")}</div>
   `;
 }
 
@@ -694,16 +717,16 @@ function drawLineSvg(
 
   return `
     <svg viewBox="0 0 ${W} ${H}">
-      <text x="${padL}" y="15" fill="#e6edf3" font-size="11.5" font-weight="600">${esc(title)} (${esc(unit)})</text>
-      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#2b3d57"/>
-      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#2b3d57"/>
-      <text x="6" y="${padT + 6}" fill="#8b9bb4" font-size="10" font-family="monospace">${maxY.toFixed(2)}</text>
-      <text x="6" y="${H - padB}" fill="#8b9bb4" font-size="10" font-family="monospace">${minY.toFixed(2)}</text>
-      <text x="${padL}" y="${H - 8}" fill="#8b9bb4" font-size="10" font-family="monospace">${minT.toFixed(0)}s</text>
-      <text x="${W - 42}" y="${H - 8}" fill="#8b9bb4" font-size="10" font-family="monospace">${maxT.toFixed(0)}s</text>
+      <text x="${padL}" y="15" fill="var(--text)" font-size="11.5" font-weight="600">${esc(title)} (${esc(unit)})</text>
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--border)"/>
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--border)"/>
+      <text x="6" y="${padT + 6}" fill="var(--muted)" font-size="10" font-family="monospace">${maxY.toFixed(2)}</text>
+      <text x="6" y="${H - padB}" fill="var(--muted)" font-size="10" font-family="monospace">${minY.toFixed(2)}</text>
+      <text x="${padL}" y="${H - 8}" fill="var(--muted)" font-size="10" font-family="monospace">${minT.toFixed(0)}s</text>
+      <text x="${W - 42}" y="${H - 8}" fill="var(--muted)" font-size="10" font-family="monospace">${maxT.toFixed(0)}s</text>
       <polyline fill="none" stroke="${c2}" stroke-width="1.4" stroke-dasharray="4 3" points="${pts(y2)}"/>
       <polyline fill="none" stroke="${c1}" stroke-width="1.8" points="${pts(y1)}"/>
-      <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${H - padB}" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${H - padB}" stroke="var(--fault)" stroke-width="1.2" stroke-dasharray="3 3"/>
     </svg>`;
 }
 
@@ -751,17 +774,17 @@ function renderComms(): void {
       if (!p1 || !p2) return "";
       const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
       return `
-        <line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#38bdf8" stroke-width="${Math.min(4, 1 + n * 0.2)}" opacity="0.65"/>
-        <circle cx="${mx}" cy="${my}" r="9" fill="#0b111a" stroke="#38bdf8"/>
-        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#e6edf3" font-size="9" font-family="monospace">${n}</text>`;
+        <line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="var(--accent)" stroke-width="${Math.min(4, 1 + n * 0.2)}" opacity="0.65"/>
+        <circle cx="${mx}" cy="${my}" r="9" fill="var(--bg)" stroke="var(--accent)"/>
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="var(--text)" font-size="9" font-family="monospace">${n}</text>`;
     })
     .join("");
 
   const nodes = Object.entries(pos)
     .map(([id, [x, y]]) => `
       <g>
-        <rect x="${x - 56}" y="${y - 20}" width="112" height="40" rx="6" fill="#162231" stroke="#38bdf8"/>
-        <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#e6edf3" font-size="10.5" font-weight="600">${esc(id.replace("_agent", "").toUpperCase())}</text>
+        <rect x="${x - 56}" y="${y - 20}" width="112" height="40" rx="6" fill="var(--surface-2)" stroke="var(--accent)"/>
+        <text x="${x}" y="${y + 4}" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="600">${esc(id.replace("_agent", "").toUpperCase())}</text>
       </g>`)
     .join("");
 
@@ -878,6 +901,7 @@ async function loadAndRenderEvaluationDashboard(): Promise<void> {
 }
 
 async function init(): Promise<void> {
+  setupTheme();
   setupWorkstation();
   setupTabs();
   setupControls();

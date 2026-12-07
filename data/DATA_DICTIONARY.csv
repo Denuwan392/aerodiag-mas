@@ -1,0 +1,26 @@
+identifier,kind,component_type,description,engineering_units,sample_rate_hz,data_type,range_min,range_max,nominal_mean,nominal_std,nominal_median
+E242,sensor,DCVoltageSensor10Hz,DC voltage sensor 10Hz.,VDC,10.0,double,0.0,60.0,22.886513,0.940342,23.150377
+IT240,sensor,DCCurrentTransmitter50,DC Current Transmitter (50A Max),Amps,10.0,double,0.0,50.0,17.362316,0.518937,17.210008
+E265,sensor,ACVoltageSensor,AC voltage sensor 2Hz.,VAC,2.0,double,0.0,150.0,120.431031,0.027987,120.439453
+E240,sensor,DCVoltageSensor10Hz,DC voltage sensor 10Hz.,VDC,10.0,double,0.0,60.0,22.958166,0.940585,23.223621
+ESH244A,sensor,PositionSensor,Actuator position sensor 10Hz,bool,10.0,bool,,,1.0,0.0,1.0
+ISH236,sensor,PositionSensor,Actuator position sensor 10Hz,bool,10.0,bool,,,1.0,0.0,1.0
+E281,sensor,DCVoltageSensor2Hz,DC voltage sensor 2Hz.,VDC,2.0,double,0.0,60.0,22.403039,0.939909,22.68162
+IT267,sensor,ACCurrentTransmitter12,AC Current Transmitter (12A Max),Amps,2.0,double,0.0,12.5,2.355752,0.010678,2.354771
+TE228,sensor,TemperatureSensor,Temperature Sensor,DegF,1.0,double,-320.0,500.0,74.658752,0.338401,74.628975
+IT281,sensor,DCCurrentTransmitter12,DC Current Transmitter (12A Max),Amps,2.0,double,0.0,12.5,2.310545,0.09529,2.339131
+ST516,sensor,SpeedTransmitter,Speed (RPM) Transmitter,RPM,2.0,double,0.0,600000.0,893.05,19.744871,900.0
+AC483,component,ACResistor,Resistor,,,,,,,,
+BAT2,component,Battery2x12V100AH,"Two 12-volt, 100 Amp-hr Powersonic PS-121000U batteries connected in series (24V)",,,,,,,,
+CB236,component,CircuitBreaker70AmpCmd,70 Amp Commandable CircuitBreaker,,,,70.0,,,,
+CB262,component,CircuitBreaker70Amp,70 Amp CircuitBreaker,,,,70.0,,,,
+CB266,component,CircuitBreaker10Amp,10 Amp CircuitBreaker,,,,10.0,,,,
+CB280,component,CircuitBreaker4Amp,4 Amp CircuitBreaker,,,,4.0,,,,
+DC485,component,DCResistor,Resistor,,,,,,,,
+EY244,component,Relay,Electromechanical Relay.,,,,,,,,
+EY260,component,Relay,Electromechanical Relay.,,,,,,,,
+EY272,component,Relay,Electromechanical Relay.,,,,,,,,
+EY275,component,Relay,Electromechanical Relay.,,,,,,,,
+EY284,component,Relay,Electromechanical Relay.,,,,,,,,
+FAN416,component,LargeFan,Large Fan,,,,,,,,
+INV2,component,Inverter,"DC to AC Inverter. Xantrex Prosine 1000, Part No. 806-1051.",,,,,,,,

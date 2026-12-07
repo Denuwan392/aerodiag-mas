@@ -1,0 +1,30 @@
+[project]
+name = "aerodiag-mas"
+version = "0.1.0"
+description = "AeroDiag-MAS: Cooperative Multi-Agent System for Aerospace EPS Fault Diagnosis using NASA ADAPT-Lite"
+requires-python = ">=3.12"
+dependencies = [
+  "spade==4.2.1",
+  "pyjabber==0.5.2",
+  "slixmpp==1.17.0",
+  "fastapi==0.165.2",
+  "uvicorn==0.55.0",
+  "websockets==17.4",
+  "pydantic==2.14.4",
+  "numpy==2.5.5",
+  "networkx==3.7",
+  "matplotlib==3.11.2",
+  "httpx==0.29.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
